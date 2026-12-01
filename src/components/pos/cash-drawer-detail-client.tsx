@@ -141,10 +141,10 @@ export function CashDrawerDetailClient({
           <h1 className="luxury-heading md:text-3xl text-2xl text-brand-ink">Session</h1>
         </div>
         <Link
-          href="/pos/cash-drawer"
+          href="/pos/cash-drawer/historique"
           className="text-xs uppercase tracking-[0.18em] text-brand-ink-soft hover:text-brand-ink"
         >
-          ← Sessions
+          ← Rapports Z
         </Link>
       </div>
 

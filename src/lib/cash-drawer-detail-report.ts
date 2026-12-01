@@ -737,13 +737,13 @@ export function renderDetailReportHtml(r: DetailReport): string {
         btn.addEventListener('click', function () {
           // Try to close (works for new tabs/Electron windows opened via target=_blank).
           window.close();
-          // Fallback: if still open after a tick, go back or to the drawer page.
+          // Fallback: if still open after a tick, go back or to the Ventes page (the drawer lives there now).
           setTimeout(function () {
             if (!window.closed) {
               if (window.history.length > 1) {
                 window.history.back();
               } else {
-                window.location.href = '/pos/cash-drawer';
+                window.location.href = '/pos/sales';
               }
             }
           }, 120);

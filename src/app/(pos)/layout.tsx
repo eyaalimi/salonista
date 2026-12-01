@@ -18,6 +18,7 @@ import {
 import { getActiveModules } from "@/lib/modules";
 import { prisma } from "@/lib/prisma";
 import { OnlineStatusProvider } from "@/components/pos/online-status";
+import { DrawerStateProvider } from "@/components/pos/drawer-state";
 import { PosTopbar } from "@/components/pos/topbar";
 import { Rail } from "@/components/pos/rail";
 import { IdleLock } from "@/components/pos/idle-lock";
@@ -71,6 +72,11 @@ export default async function PosLayout({ children }: { children: React.ReactNod
   return (
     <div data-pos-theme className={`${plexSans.variable} ${plexMono.variable}`}>
       <OnlineStatusProvider>
+        {/* Un seul appel pour l'etat du tiroir : barre du haut, rail et page
+            Ventes le partagent. Sans le droit de voir le tiroir, aucun appel. */}
+        <DrawerStateProvider
+          enabled={activeModules.includes("POS") && !!employee.permissions["pos.cash_drawer"]}
+        >
         <div className="h-dvh flex flex-col overflow-hidden">
           {/* Rien si personne ne consulte. Informe seulement : la lecture
               seule est garantie dans requirePermission, cote serveur. */}
@@ -112,6 +118,7 @@ export default async function PosLayout({ children }: { children: React.ReactNod
             que `beforeinstallprompt`, qui dit que l'installation est
             POSSIBLE, pas qu'elle a eu lieu. */}
         <SuiviInstallation />
+        </DrawerStateProvider>
       </OnlineStatusProvider>
     </div>
   );

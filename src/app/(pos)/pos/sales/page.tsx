@@ -12,7 +12,10 @@ export default async function SalesPage() {
   if (!employee.permissions["pos.sell"]) redirect("/pos/calendar");
   return (
     <ModuleGate module="POS" providerId={employee.providerId}>
-      <SalesListClient />
+      {/* L'interface s'en sert pour la mise en page ; la protection reelle
+          est cote serveur (`/api/pos/journal` ne renvoie aucune donnee de
+          tiroir sans ce droit). */}
+      <SalesListClient voitTiroir={!!employee.permissions["pos.cash_drawer"]} />
     </ModuleGate>
   );
 }

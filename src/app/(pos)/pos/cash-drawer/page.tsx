@@ -1,17 +1,11 @@
-import { CashDrawerListClient } from "@/components/pos/cash-drawer-list-client";
-import { getCurrentEmployee } from "@/lib/employee-session";
 import { redirect } from "next/navigation";
-import { ModuleGate } from "@/components/module-gate";
 
-export const metadata = { title: "Caisse — Salonista" };
-
-export default async function CashDrawerListPage() {
-  const employee = await getCurrentEmployee();
-  if (!employee) redirect("/salon-pin");
-  if (!employee.permissions["pos.cash_drawer"]) redirect("/pos/calendar");
-  return (
-    <ModuleGate module="POS" providerId={employee.providerId}>
-      <CashDrawerListClient />
-    </ModuleGate>
-  );
+/**
+ * L'ancien ecran « Tiroir » est fusionne dans « Ventes » : le bandeau du haut
+ * porte l'etat du tiroir, la liste ses mouvements. L'adresse est gardee pour
+ * les favoris et les liens deja partages. Les pages de session
+ * (`/pos/cash-drawer/[id]`, rapport Z, PDF) et l'historique restent en place.
+ */
+export default function CashDrawerPage() {
+  redirect("/pos/sales");
 }
