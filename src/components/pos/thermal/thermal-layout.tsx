@@ -1,16 +1,32 @@
 "use client";
-import type { ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 /**
- * Shared 80mm thermal print container.
+ * Conteneur d'impression thermique 80 mm, partage par le recu, le rapport Z,
+ * le ticket de test et le recu de reglement de credit.
  *
- * The thermal-print-root is hidden off-screen at screen media. At print media,
- * we hide every other element in the DOM tree (using `* { display: none }`
- * on `body` then walking the ancestor chain back up to thermal-print-root)
- * and only the thermal content remains visible at the page origin.
+ * LE TICKET EST POSE DIRECTEMENT SOUS <body>, par un portail. C'est ce qui le
+ * rend imprimable : a l'impression, on masque `body > *` — toute la caisse —
+ * en epargnant le seul ticket.
+ *
+ * Avant ce portail, le ticket vivait DANS la mise en page de la caisse
+ * (body > div > … > ticket). La regle `body > * { display: none }` masquait
+ * donc aussi son ancetre, et un enfant d'un element `display: none` ne
+ * s'affiche jamais, quelle que soit sa propre `visibility` : la page
+ * imprimee sortait blanche (rapport Z, recu, ticket de test).
  */
+
+/** Vrai une fois dans le navigateur : `document.body` n'existe pas au rendu serveur. */
+const sAbonner = () => () => {};
+function useDansLeNavigateur(): boolean {
+  return useSyncExternalStore(sAbonner, () => true, () => false);
+}
+
 export function ThermalLayout({ children }: { children: ReactNode }) {
-  return (
+  const navigateur = useDansLeNavigateur();
+  if (!navigateur) return null;
+  return createPortal(
     <>
       <style jsx global>{`
         @page {
@@ -36,27 +52,20 @@ export function ThermalLayout({ children }: { children: ReactNode }) {
             background: #fff !important;
             width: 80mm !important;
           }
-          /* Hide every direct descendant of body... */
-          body > * {
+          /* Toute la caisse disparait, sauf le ticket : il est un enfant
+             DIRECT de body (portail), donc cette regle ne touche pas ses
+             ancetres. */
+          body > *:not(.thermal-print-root) {
             display: none !important;
           }
-          /* ...but show the ancestor chain that contains the receipt.
-             Next.js wraps in several divs, so we target any ancestor that
-             contains a .thermal-print-root descendant. */
-          body:has(.thermal-print-root) > * {
-            display: none !important;
-          }
-          /* Force the receipt itself to render at the top of the page. */
           .thermal-print-root,
           .thermal-print-root * {
             visibility: visible !important;
           }
+          /* Statique et non « fixed » : un element fixe se repete sur chaque
+             page imprimee, et un long rapport Z depasse une page. */
           .thermal-print-root {
-            position: fixed !important;
-            top: 0 !important;
-            left: 0 !important;
-            right: auto !important;
-            bottom: auto !important;
+            position: static !important;
             width: 80mm !important;
             height: auto !important;
             overflow: visible !important;
@@ -94,7 +103,8 @@ export function ThermalLayout({ children }: { children: ReactNode }) {
       <div className="thermal-print-root">
         <div className="thermal-doc">{children}</div>
       </div>
-    </>
+    </>,
+    document.body,
   );
 }
 
