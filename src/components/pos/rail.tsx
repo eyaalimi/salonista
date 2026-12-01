@@ -23,6 +23,8 @@ import {
   Megaphone,
 } from "lucide-react";
 import type { SubscriptionModule } from "@/generated/prisma/enums";
+import { hrefActif } from "@/lib/rail-actif";
+import { useDrawerState } from "@/components/pos/drawer-state";
 
 type Permission = string;
 
@@ -44,6 +46,8 @@ type RailItem = {
    * masquee : mieux vaut ne rien montrer qu'un lien vers un mur.
    */
   module?: SubscriptionModule;
+  /** Autres prefixes d'adresse qui rendent cette entree active. */
+  aussi?: readonly string[];
 };
 
 export function Rail({
@@ -54,6 +58,9 @@ export function Rail({
   activeModules: SubscriptionModule[];
 }) {
   const pathname = usePathname();
+  // Meme source que l'indicateur de la barre du haut : aucun appel en plus.
+  const { ouvert: tiroirOuvert } = useDrawerState();
+  const voitTiroir = !!permissions["pos.cash_drawer"];
 
   // Groupe 1 — CAISSE : le quotidien de la caissiere.
   //
@@ -74,11 +81,21 @@ export function Rail({
 
   // Groupe 3 — GESTION : ce que le proprietaire consulte.
   const groupGestion: RailItem[] = [
-    { href: "/pos/sales", label: "Ventes", shortcut: "V", icon: <Receipt size={20} />, perm: "pos.sell", module: "POS" },
+    // « Ventes » porte aussi le tiroir depuis la fusion des deux ecrans :
+    // ses pages de session (`/pos/cash-drawer/…`) la rendent active. Le
+    // raccourci F (ancien « Tiroir ») y mene aussi.
+    {
+      href: "/pos/sales",
+      label: "Ventes",
+      shortcut: "V",
+      icon: <Receipt size={20} />,
+      perm: "pos.sell",
+      module: "POS",
+      aussi: ["/pos/cash-drawer"],
+    },
     // Credits clientes : qui doit combien. `pos.sell` — regler un credit,
     // c'est encaisser.
     { href: "/pos/credits", label: "Crédits", shortcut: "", icon: <Clock size={20} />, perm: "pos.sell", module: "POS" },
-    { href: "/pos/cash-drawer", label: "Tiroir", shortcut: "F", icon: <Wallet size={20} />, perm: "pos.cash_drawer", module: "POS" },
     { href: "/pos/loyalty", label: "Fidélité", shortcut: "L", icon: <Star size={20} />, perm: "rewards.adjust" },
     // Promos WhatsApp : hors Premium, visible avec `promos.send` (proprietaire
     // et gerante). La page explique elle-meme si le salon n'est pas connecte.
@@ -107,10 +124,15 @@ export function Rail({
         ]),
   ];
 
+  // UNE seule entree active : la correspondance la plus precise l'emporte.
+  // L'ancien calcul rendait « Caisse » (`/pos`) active sur toutes les pages.
+  const actif = hrefActif(pathname, [...groupCaisse, ...groupCatalogue, ...groupGestion, ...groupLocked]);
+
   function renderItem(it: RailItem) {
     if (it.perm && !it.locked && !permissions[it.perm]) return null;
     if (it.module && !activeModules.includes(it.module)) return null;
-    const active = pathname === it.href || (it.href !== "/" && pathname.startsWith(it.href + "/"));
+    const active = actif === it.href;
+    const pointTiroir = it.href === "/pos/sales" && voitTiroir && tiroirOuvert;
 
     return (
       <Link
@@ -128,6 +150,18 @@ export function Rail({
       >
         <span className="relative flex items-center justify-center">
           {it.icon}
+          {pointTiroir && (
+            <span
+              role="img"
+              aria-label="Tiroir ouvert"
+              title="Tiroir ouvert"
+              // Sur l'entree active (fond vert), un point vert disparaitrait :
+              // il passe en blanc cerne de vert.
+              className={`absolute -top-1 -right-1.5 h-2.5 w-2.5 rounded-full border-2 ${
+                active ? "border-pos-accent bg-white" : "border-pos-rail bg-pos-accent"
+              }`}
+            />
+          )}
           {it.locked && (
             <span className="absolute -bottom-1 -right-1.5 rounded-full bg-pos-rail p-[1px]">
               <Lock size={11} className="text-pos-ink-3" />

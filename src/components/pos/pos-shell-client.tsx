@@ -124,7 +124,8 @@ export function PosShellClient({ employee }: { employee: EmployeeProp }) {
     const onboarding = catalog.onboarding;
     if (onboarding && !onboarding.dismissedAt && onboarding.offersCount === 0 && onboarding.productsCount === 0 && onboarding.salesCount === 0) return;
     if (catalog.cashDrawer?.openSessionId) return;
-    router.replace("/pos/cash-drawer");
+    // Le bandeau de la page Ventes porte le bouton « Ouvrir la caisse ».
+    router.replace("/pos/sales");
   }, [catalog, employee.role, router]);
 
   // Poll today's bookings count for the cart header pill.

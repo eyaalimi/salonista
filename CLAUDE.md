@@ -1242,6 +1242,47 @@ La promesse « aucune donnée de vos clientes chez Meta » est restreinte à la
 mesure des publicités. Tout nouvel envoi de données change cette page avant
 la mise en production (§23, §29).
 
+### 36. Ventes et Tiroir ne font qu'un écran
+
+L'entrée « Tiroir » a quitté le rail : `/pos/sales` porte en haut l'état
+**actuel** du tiroir (bandeau), dessous une **seule liste** où se mêlent
+ventes et mouvements, chacun avec son **effet tiroir**. `/pos/cash-drawer`
+redirige vers `/pos/sales` ; les pages de session, le rapport Z, le PDF et
+l'historique (`/pos/cash-drawer/historique`) restent.
+
+**La règle qui compte : la somme des effets d'une session égale
+`expectedCash`, au millime.** [journal-caisse.ts](src/lib/journal-caisse.ts)
+ne redéfinit rien, il reprend les filtres de `computeSummary` :
+
+- paiement : `CASH` + `cashDrawerSessionId` non nul, **quel que soit le statut
+  de la vente** (une vente annulée garde donc son effet : `computeSummary` le
+  compte aussi) ;
+- remboursement espèces : rattaché par la **fenêtre horaire** de la session,
+  pas par un lien — tiroir fermé, effet nul ;
+- dépense : par sa session.
+
+Le test d'invariant compare le journal à un **miroir** des trois `where` de
+`computeSummary` (la fonction lit Prisma). **Si `computeSummary` change, le
+miroir et `journal-caisse.ts` changent avec**, sinon l'écran mentirait à la
+caissière au moment où elle compte.
+
+Trois points à ne pas défaire :
+
+- **Un seul appel pour l'état du tiroir** : `DrawerStateProvider`
+  ([drawer-state.tsx](src/components/pos/drawer-state.tsx)), dans le layout,
+  sert la barre du haut, le point vert du rail et le bandeau. Après un geste
+  (ouvrir, sortie, clôturer), `refresh()` met les trois à jour.
+- **Sans `pos.cash_drawer`, `/api/pos/journal` ne renvoie aucune donnée de
+  tiroir** (`sansTiroir` : ni mouvements, ni effets, ni sessions). Le tri est
+  côté serveur.
+- **Une seule entrée active dans le rail** : `hrefActif`
+  ([rail-actif.ts](src/lib/rail-actif.ts)) garde le préfixe le plus long.
+  L'ancien calcul rendait « Caisse » (`/pos`) active sur toutes les pages.
+
+Les fenêtres d'ouverture et de clôture vivent dans
+[drawer-modals.tsx](src/components/pos/drawer-modals.tsx), partagées par la
+barre du haut et le bandeau. La clôture se termine sur « Imprimer le rapport Z ».
+
 ---
 
 ## Repo layout
